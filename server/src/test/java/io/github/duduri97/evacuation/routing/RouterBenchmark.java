@@ -12,7 +12,8 @@ import io.github.duduri97.evacuation.building.Building;
 import io.github.duduri97.evacuation.building.SampleBuilding;
 
 /**
- * Compares one backwards run with one A* search per start and exit, both on the same arrays.
+ * Compares one backwards run with a search per start and exit (A*) and a search per start that stops at the
+ * first exit (Dijkstra), all on the same arrays.
  * Not part of the normal test run: {@code ./mvnw test -Dtest=RouterBenchmark -DargLine="-Dbenchmark=true"}
  */
 @EnabledIfSystemProperty(named = "benchmark", matches = "true")
@@ -24,16 +25,18 @@ class RouterBenchmark {
 			var graph = new EvacuationGraph(repeat(SampleBuilding.load(), copies));
 			var router = new EvacuationRouter(graph);
 			long[] pairwise = new long[graph.size()];
-			double perPair = medianMillis(copies == 1 ? 200 : 9, () -> searchEveryPair(graph, pairwise));
+			long[] perStart = new long[graph.size()];
+			double perPair = medianMillis(copies == 1 ? 200 : 5, () -> searchEveryPair(graph, pairwise));
+			double perNode = medianMillis(copies == 1 ? 1000 : 50, () -> searchEveryStart(graph, perStart));
 			EvacuationPlan[] plan = new EvacuationPlan[1];
 			double once = medianMillis(1000, () -> plan[0] = router.plan(List.of()));
 			for (int i = 0; i < graph.size(); i++) {
-				if (plan[0].distanceMm(i).orElse(-1) != pairwise[i]) {
+				if (plan[0].distanceMm(i).orElse(-1) != pairwise[i] || perStart[i] != pairwise[i]) {
 					throw new AssertionError("Different distance at " + graph.node(i).id());
 				}
 			}
-			System.out.printf("%d nodes, %d exits: A* per pair %.2f ms, one run %.3f ms (%.0fx), median%n", graph.size(),
-					graph.exitNodes.length, perPair, once, perPair / once);
+			System.out.printf("%d nodes, %d exits: A* per pair %.2f ms, Dijkstra per start %.3f ms, one run %.3f ms, median%n",
+					graph.size(), graph.exitNodes.length, perPair, perNode, once);
 		}
 	}
 
@@ -57,6 +60,44 @@ class RouterBenchmark {
 				best[start] = Math.min(best[start], aStar(graph, start, exit));
 			}
 		}
+	}
+
+	private static void searchEveryStart(EvacuationGraph graph, long[] best) {
+		boolean[] isExit = new boolean[graph.size()];
+		for (int exit : graph.exitNodes) {
+			isExit[exit] = true;
+		}
+		for (int start = 0; start < graph.size(); start++) {
+			best[start] = nearestExit(graph, start, isExit);
+		}
+	}
+
+	private static long nearestExit(EvacuationGraph graph, int start, boolean[] isExit) {
+		record Entry(long distance, int node) {
+		}
+		long[] distance = new long[graph.size()];
+		Arrays.fill(distance, Long.MAX_VALUE);
+		distance[start] = 0;
+		var queue = new PriorityQueue<Entry>((a, b) -> Long.compare(a.distance(), b.distance()));
+		queue.add(new Entry(0, start));
+		while (!queue.isEmpty()) {
+			Entry entry = queue.poll();
+			if (isExit[entry.node()]) {
+				return entry.distance();
+			}
+			if (entry.distance() > distance[entry.node()]) {
+				continue;
+			}
+			for (int link = graph.firstLink[entry.node()]; link < graph.firstLink[entry.node() + 1]; link++) {
+				int to = graph.target[link];
+				long candidate = entry.distance() + graph.lengthMm[link];
+				if (candidate < distance[to]) {
+					distance[to] = candidate;
+					queue.add(new Entry(candidate, to));
+				}
+			}
+		}
+		return Long.MAX_VALUE;
 	}
 
 	private static long aStar(EvacuationGraph graph, int start, int goal) {
