@@ -1,0 +1,7 @@
+spring:
+  autoconfigure:
+    exclude: ""
+  datasource:
+    url: ${EVAC_DB_URL:jdbc:postgresql://127.0.0.1:55433/evacuation}
+    username: ${EVAC_DB_USER:evacuation}
+    password: ${EVAC_DB_PASSWORD}

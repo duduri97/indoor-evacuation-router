@@ -1,0 +1,48 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: evacuation
+          POSTGRES_USER: evacuation
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U evacuation -d evacuation"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: server/pom.xml
+      - name: Test the server, including PostGIS mode
+        working-directory: server
+        env:
+          EVAC_DB_URL: jdbc:postgresql://127.0.0.1:55433/evacuation
+          EVAC_DB_PASSWORD: local-ci-only
+        run: mvn -B -ntp verify
+
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: The committed building matches its generator
+        run: node data/generate-building.mjs && git diff --exit-code data

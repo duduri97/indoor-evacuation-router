@@ -1,0 +1,20 @@
+# Default mode: no database. Hazards live in memory and reset on restart.
+spring:
+  application:
+    name: indoor-evacuation-router
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  threads:
+    virtual:
+      enabled: true
+server:
+  port: 8083
+  # There is no login, so the server only listens on this computer unless you change it.
+  address: ${EVAC_BIND_ADDRESS:127.0.0.1}
+evacuation:
+  signs:
+    attempt-timeout: 500ms
+    max-attempts: 3
+    retry-delay: 100ms
+    resend-interval: 5s
+    simulated-latency: 40ms

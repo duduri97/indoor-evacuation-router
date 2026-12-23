@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="위험 구역을 지정하면 3층 건물의 모든 지점에서 대피 경로와 유도등 방향을 다시 계산하는 데모. 건물은 코드로 만든 가상 데이터입니다." />
+    <title>Indoor Evacuation Router · 실내 대피 경로 데모</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23047857'/><path d='M7 16h15M16 9l7 7-7 7' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" crossorigin="anonymous" />
+  </head>
+  <body>
+    <a class="skip" href="#plan">평면도로 바로가기</a>
+    <header class="d-bar">
+      <div class="d-bar-left">
+        <a class="d-logo" href="https://duduri97.github.io/#projects" aria-label="duduri97 홈으로"><i aria-hidden="true">d</i><span class="d-hide-sm">duduri97</span></a>
+        <span class="d-sep" aria-hidden="true">/</span>
+        <h1 class="d-title">실내 대피 경로</h1>
+      </div>
+      <div class="d-bar-right">
+        <details class="d-menu">
+          <summary>다른 데모</summary>
+          <div class="d-drop">
+            <a href="https://duduri97.github.io/">🏠 홈</a>
+            <a href="https://duduri97.github.io/world/">🌏 포트폴리오 월드</a>
+            <a href="https://duduri97.github.io/spatial-map-viewer/">🗺️ 2D·3D 지도 뷰어</a>
+            <a href="https://duduri97.github.io/realtime-3d-twin/">🏙️ 3D 디지털 트윈</a>
+            <a href="https://duduri97.github.io/spatial-data-qa/">✅ 공간데이터 QA</a>
+          </div>
+        </details>
+        <a class="d-link d-hide-sm" href="https://github.com/duduri97/indoor-evacuation-router">GitHub</a>
+      </div>
+    </header>
+
+    <main data-state="waiting">
+      <p class="offline" id="offline" role="alert" hidden></p>
+      <section class="stage" aria-label="3D 건물">
+        <div id="scene" class="scene"></div>
+        <p class="stage-note">가상 건물 데모 · 실제 대피 안내에 쓰지 않습니다</p>
+        <button type="button" class="btn stage-home" id="home">시점 처음으로</button>
+      </section>
+
+      <div class="col col-left">
+        <section class="card" aria-labelledby="h-hazard">
+          <h2 id="h-hazard">위험 구역</h2>
+          <div class="chips" id="presets"></div>
+          <p class="blocked" id="blocked"></p>
+          <div class="seg" role="radiogroup" aria-label="방을 눌렀을 때">
+            <label><input type="radio" name="mode" value="hazard" checked /><span>누르면 위험 구역</span></label>
+            <label><input type="radio" name="mode" value="start" /><span>누르면 출발 위치</span></label>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="h-route">
+          <h2 id="h-route">대피 경로</h2>
+          <div id="route" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <div class="col col-right">
+        <section class="card" id="plan" tabindex="-1" aria-labelledby="h-plan">
+          <div class="card-head">
+            <h2 id="h-plan">평면도</h2>
+            <div class="seg seg-small" role="radiogroup" aria-label="층" id="floors"></div>
+          </div>
+          <div id="floor-plan"></div>
+          <p class="hint">방은 눌러서 지정하고, 화살표가 있는 원(유도등)은 눌러서 아래 전광판으로 봅니다.</p>
+        </section>
+
+        <section class="card" aria-labelledby="h-board">
+          <h2 id="h-board">전광판</h2>
+          <div id="board" aria-live="polite"></div>
+          <p class="signs-state" id="signs-state" role="status" hidden></p>
+        </section>
+      </div>
+      <p class="toast" id="toast" role="status" hidden></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+    <!-- Shared cookieless visit counter: sends only from https://duduri97.github.io -->
+    <script src="https://duduri97.github.io/assets/portal-beacon.js" defer></script>
+  </body>
+</html>
